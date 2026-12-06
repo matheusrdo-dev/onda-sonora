@@ -1,0 +1,1 @@
+{"description":"Onda Sonora — aplicativo de música estilo Spotify com servidor próprio (Node.js sem dependências).","engines":{"node":">=18"},"license":"MIT","main":"server.js","name":"onda-sonora","scripts":{"start":"node server.js"},"version":"1.0.0"}
