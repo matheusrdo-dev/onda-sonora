@@ -335,10 +335,6 @@
             <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m6 10 6-6 6 6"/><path d="M4 20h16"/></svg>
             Enviar música
           </button>
-          <button class="nav-btn" data-nav="servidor" type="button">
-            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg>
-            Servidor próprio
-          </button>
         </nav>
         <div class="side-foot">
           <span class="status-pill" id="statusPill"><span class="dot"></span><span id="statusText">Conectando…</span></span>
@@ -349,7 +345,7 @@
       <main>
         <div class="demo-banner" id="demoBanner" role="status">
           <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
-          <p><strong>Modo demonstração.</strong> O servidor em <span class="inline-code">/api</span> não respondeu, então você está ouvindo músicas de exemplo geradas no navegador. Curtidas, envios e playlists funcionam só nesta sessão. Veja a aba <strong>Servidor próprio</strong> para colocar a API no ar.</p>
+          <p><strong>Modo demonstração.</strong> O servidor em <span class="inline-code">/api</span> não respondeu, então você está ouvindo músicas de exemplo geradas no navegador. Curtidas, envios e playlists funcionam só nesta sessão.</p>
           <button class="btn btn-ghost" id="retryBtn" type="button">Tentar de novo</button>
         </div>
 
@@ -533,150 +529,6 @@
           <p class="plan-note">O botão <strong>“Tenho interesse”</strong> registra sua intenção. A cobrança de verdade entra quando você ligar uma forma de pagamento no seu servidor (Pix, Stripe ou a loja de aplicativos) — os textos completos de cada plano já estão no documento de lançamento que você recebeu.</p>
           <p class="form-msg" id="planMsg"></p>
         </section>
-
-        <!-- SERVIDOR -->
-        <section class="view" id="view-servidor">
-          <div class="view-head">
-            <h1>Servidor próprio: como colocar no ar</h1>
-            <p>Esta página já é a interface pronta. Falta só o servidor Node.js que guarda as músicas e responde na API <span class="inline-code">/api</span>. Siga os passos abaixo — em poucos minutos o Onda Sonora está rodando no seu servidor.</p>
-          </div>
-          <div class="steps">
-            <div class="step">
-              <div class="num">1</div>
-              <div>
-                <h3>Instale o Node.js</h3>
-                <p>No seu computador ou no VPS, instale o <strong>Node.js LTS</strong> (versão 18 ou mais nova) pelo site oficial nodejs.org. Ele traz junto o gerenciador de pacotes <span class="inline-code">npm</span>.</p>
-              </div>
-            </div>
-            <div class="step">
-              <div class="num">2</div>
-              <div>
-                <h3>Crie a pasta do projeto e instale as dependências</h3>
-                <div class="codeblock">mkdir onda-sonora
-cd onda-sonora
-npm init -y
-npm install express cors</div>
-              </div>
-            </div>
-            <div class="step">
-              <div class="num">3</div>
-              <div>
-                <h3>Monte a estrutura de pastas</h3>
-                <div class="codeblock">onda-sonora/
-  server.js        ← o servidor (passo 4)
-  package.json     ← criado pelo npm init
-  db.json          ← criado sozinho na primeira música
-  public/
-    index.html     ← ESTA página (salve com esse nome)</div>
-                <p style="margin-top:10px">Baixe esta página e salve como <span class="inline-code">public/index.html</span>. O servidor entrega ela automaticamente na raiz do site.</p>
-              </div>
-            </div>
-            <div class="step">
-              <div class="num">4</div>
-              <div>
-                <h3>Crie o server.js</h3>
-                <p>Este servidor mínimo já implementa tudo que a interface usa: listar músicas, curtir, enviar música em base64 e criar playlists, salvando tudo num arquivo <span class="inline-code">db.json</span>.</p>
-                <div class="codeblock" id="serverCode">const express = require('express');
-const cors = require('cors');
-const fs = require('fs');
-const path = require('path');
-
-const app = express();
-app.use(cors());
-app.use(express.json({ limit: '50mb' }));
-app.use(express.static('public'));
-
-const DB = path.join(__dirname, 'db.json');
-function readDB() {
-  try { return JSON.parse(fs.readFileSync(DB, 'utf8')); }
-  catch (e) { return { tracks: [], playlists: [] }; }
-}
-function writeDB(d) { fs.writeFileSync(DB, JSON.stringify(d, null, 2)); }
-
-app.get('/api/tracks', (req, res) =&gt; res.json(readDB().tracks));
-
-app.post('/api/tracks', (req, res) =&gt; {
-  const db = readDB();
-  const t = {
-    id: Date.now().toString(),
-    title: req.body.title,
-    artist: req.body.artist,
-    genre: req.body.genre,
-    audio: req.body.audio,
-    likes: 0
-  };
-  db.tracks.push(t);
-  writeDB(db);
-  res.status(201).json(t);
-});
-
-app.post('/api/tracks/:id/like', (req, res) =&gt; {
-  const db = readDB();
-  const t = db.tracks.find((x) =&gt; x.id === req.params.id);
-  if (!t) return res.status(404).json({ error: 'Musica nao encontrada' });
-  t.likes = (t.likes || 0) + 1;
-  writeDB(db);
-  res.json(t);
-});
-
-app.get('/api/playlists', (req, res) =&gt; res.json(readDB().playlists));
-
-app.post('/api/playlists', (req, res) =&gt; {
-  const db = readDB();
-  const p = {
-    id: Date.now().toString(),
-    name: req.body.name,
-    trackIds: req.body.trackIds || []
-  };
-  db.playlists.push(p);
-  writeDB(db);
-  res.status(201).json(p);
-});
-
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () =&gt; console.log('Onda Sonora rodando em http://localhost:' + PORT));</div>
-                <div class="code-actions">
-                  <button class="btn btn-cyan" id="copyServer" type="button">Copiar server.js</button>
-                  <button class="btn btn-ghost" id="dlServer" type="button">Baixar server.js</button>
-                </div>
-              </div>
-            </div>
-            <div class="step">
-              <div class="num">5</div>
-              <div>
-                <h3>Rode o servidor</h3>
-                <div class="codeblock">node server.js</div>
-                <p style="margin-top:10px">Abra <span class="inline-code">http://localhost:3000</span> no navegador. A etiqueta no canto da tela muda para <strong>“Servidor conectado”</strong> e as músicas passam a ser salvas de verdade no <span class="inline-code">db.json</span>.</p>
-              </div>
-            </div>
-            <div class="step">
-              <div class="num">6</div>
-              <div>
-                <h3>Deixe no ar 24h num VPS</h3>
-                <ul>
-                  <li>Contrate um VPS Linux (planos básicos já aguentam o começo) e copie a pasta do projeto para ele.</li>
-                  <li>Use o <strong>PM2</strong> para o servidor nunca cair: <span class="inline-code">npm install -g pm2</span>, depois <span class="inline-code">pm2 start server.js --name onda-sonora</span> e <span class="inline-code">pm2 save</span>.</li>
-                  <li>Aponte seu domínio para o IP do VPS e coloque um <strong>Nginx</strong> na frente como proxy reverso (porta 80 → 3000).</li>
-                  <li>Ative o cadeado HTTPS gratuito com <strong>Certbot / Let's Encrypt</strong>: <span class="inline-code">sudo certbot --nginx -d seudominio.com.br</span>.</li>
-                </ul>
-              </div>
-            </div>
-            <div class="step">
-              <div class="num">7</div>
-              <div>
-                <h3>Rotas da API que esta página usa</h3>
-                <div class="api-list">
-                  <div class="api-item"><span class="method get">GET</span><span class="path">/api/tracks</span><span class="desc">Lista todas as músicas</span></div>
-                  <div class="api-item"><span class="method post">POST</span><span class="path">/api/tracks</span><span class="desc">Envia música: título, artista, gênero e áudio em base64</span></div>
-                  <div class="api-item"><span class="method post">POST</span><span class="path">/api/tracks/:id/like</span><span class="desc">Curte uma música</span></div>
-                  <div class="api-item"><span class="method get">GET</span><span class="path">/api/playlists</span><span class="desc">Lista as playlists</span></div>
-                  <div class="api-item"><span class="method post">POST</span><span class="path">/api/playlists</span><span class="desc">Cria playlist com nome e músicas</span></div>
-                </div>
-                <p style="margin-top:12px">Conforme o público crescer, o próximo passo é trocar o <span class="inline-code">db.json</span> por um banco de verdade (SQLite ou PostgreSQL) e guardar os áudios num armazenamento de arquivos, em vez de base64 no banco.</p>
-              </div>
-            </div>
-          </div>
-        </section>
       </main>
     </div>
 
@@ -733,9 +585,6 @@ app.listen(PORT, () =&gt; console.log('Onda Sonora rodando em http://localhost:'
       </button>
       <button data-nav="enviar" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m6 10 6-6 6 6"/><path d="M4 20h16"/></svg>Enviar
-      </button>
-      <button data-nav="servidor" type="button">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg>Servidor
       </button>
     </nav>
 
@@ -1151,28 +1000,7 @@ app.listen(PORT, () =&gt; console.log('Onda Sonora rodando em http://localhost:'
         });
       });
 
-      /* ============ Servidor: copiar / baixar ============ */
-      function serverCodeText() { return $('serverCode').textContent.replace(/\u00a0/g, ' '); }
-      $('copyServer').addEventListener('click', function () {
-        var txt = serverCodeText();
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(txt).then(function () { toast('server.js copiado.'); }, function () { toast('Não foi possível copiar.', true); });
-        } else {
-          var ta = document.createElement('textarea');
-          ta.value = txt; document.body.appendChild(ta); ta.select();
-          try { document.execCommand('copy'); toast('server.js copiado.'); } catch (e) { toast('Não foi possível copiar.', true); }
-          ta.remove();
-        }
-      });
-      $('dlServer').addEventListener('click', function () {
-        var blob = new Blob([serverCodeText()], { type: 'text/javascript' });
-        var a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = 'server.js';
-        document.body.appendChild(a); a.click(); a.remove();
-        setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
-      });
-      $('retryBtn').addEventListener('click', function () { loadData(); });
+$('retryBtn').addEventListener('click', function () { loadData(); });
 
       /* ============ Início ============ */
       loadData();
