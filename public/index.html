@@ -1,0 +1,1181 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>Onda Sonora — Versão Web</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #08040f;
+        --bg-2: #0e0820;
+        --panel: #150b2e;
+        --panel-2: #1b1038;
+        --line: rgba(168, 85, 247, 0.22);
+        --line-soft: rgba(255, 255, 255, 0.07);
+        --txt: #f4f0ff;
+        --muted: #b3a8d9;
+        --muted-2: #8578ad;
+        --violet: #a855f7;
+        --violet-2: #7c3aed;
+        --pink: #f43f8e;
+        --pink-2: #ec4899;
+        --cyan: #22d3ee;
+        --ok: #34d399;
+        --warn: #fbbf24;
+        --radius: 16px;
+        --player-h: 84px;
+        --mobilenav-h: 60px;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        font-family: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        background:
+          radial-gradient(900px 500px at 85% -10%, rgba(124, 58, 237, 0.28), transparent 60%),
+          radial-gradient(700px 420px at -10% 30%, rgba(244, 63, 142, 0.14), transparent 55%),
+          radial-gradient(600px 500px at 110% 90%, rgba(34, 211, 238, 0.10), transparent 55%),
+          var(--bg);
+        color: var(--txt);
+        min-height: 100vh;
+      }
+      button, input, select, textarea { font: inherit; color: inherit; }
+      button { cursor: pointer; }
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]), a.btn { min-height: 2.25rem; }
+      :focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+      h1, h2, h3 { font-family: "Sora", "Manrope", sans-serif; margin: 0; }
+      p { margin: 0; }
+      svg.ic { width: 20px; height: 20px; flex: none; }
+
+      /* ---------- Layout ---------- */
+      .app { display: grid; grid-template-columns: 236px 1fr; min-height: 100vh; }
+      .sidebar {
+        position: sticky; top: 0; height: 100vh;
+        display: flex; flex-direction: column; gap: 6px;
+        padding: 22px 14px 18px;
+        background: rgba(10, 5, 24, 0.72);
+        border-right: 1px solid var(--line-soft);
+        backdrop-filter: blur(8px);
+      }
+      .brand { display: flex; align-items: center; gap: 10px; padding: 2px 8px 18px; }
+      .brand .wave { display: flex; align-items: flex-end; gap: 3px; height: 26px; }
+      .brand .wave span { width: 4px; border-radius: 2px; background: linear-gradient(180deg, var(--cyan), var(--violet) 55%, var(--pink)); }
+      .brand .wave span:nth-child(1) { height: 10px; }
+      .brand .wave span:nth-child(2) { height: 20px; }
+      .brand .wave span:nth-child(3) { height: 26px; }
+      .brand .wave span:nth-child(4) { height: 15px; }
+      .brand .wave span:nth-child(5) { height: 22px; }
+      .brand strong { font-family: "Sora", sans-serif; font-size: 1.12rem; letter-spacing: 0.2px; }
+      .brand small { display: block; color: var(--muted-2); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
+      .nav-btn {
+        display: flex; align-items: center; gap: 12px;
+        width: 100%; padding: 10px 12px; border: 1px solid transparent; border-radius: 12px;
+        background: transparent; color: var(--muted); font-weight: 700; font-size: 0.95rem; text-align: left;
+      }
+      .nav-btn:hover { color: var(--txt); background: rgba(168, 85, 247, 0.10); }
+      .nav-btn.active { color: var(--txt); background: linear-gradient(90deg, rgba(124, 58, 237, 0.35), rgba(244, 63, 142, 0.18)); border-color: var(--line); }
+      .nav-btn.active svg { color: var(--cyan); }
+      .side-foot { margin-top: auto; padding: 12px 8px 0; border-top: 1px solid var(--line-soft); }
+      .status-pill { display: inline-flex; align-items: center; gap: 8px; font-size: 0.8rem; font-weight: 700; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line-soft); background: var(--panel); color: var(--muted); }
+      .status-pill .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--warn); box-shadow: 0 0 10px var(--warn); }
+      .status-pill.on .dot { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+      .status-pill.on { color: #d1fae5; }
+      .side-foot p { color: var(--muted-2); font-size: 0.78rem; line-height: 1.5; margin-top: 10px; }
+
+      main { padding: 26px 30px calc(var(--player-h) + 40px); max-width: 1180px; width: 100%; margin: 0 auto; }
+      .view { display: none; }
+      .view.active { display: block; }
+      .view-head { margin-bottom: 20px; }
+      .view-head h1 { font-size: clamp(1.5rem, 3.4vw, 2.1rem); font-weight: 800; }
+      .view-head p { color: var(--muted); margin-top: 6px; max-width: 62ch; line-height: 1.55; }
+
+      /* ---------- Hero / featured ---------- */
+      .hero {
+        position: relative; overflow: hidden; border-radius: 22px; padding: 26px;
+        border: 1px solid var(--line);
+        background:
+          radial-gradient(500px 260px at 90% 0%, rgba(34, 211, 238, 0.25), transparent 60%),
+          radial-gradient(520px 300px at 0% 110%, rgba(244, 63, 142, 0.30), transparent 60%),
+          linear-gradient(120deg, #241047, #170a33 60%, #0d0620);
+        display: grid; grid-template-columns: 148px 1fr; gap: 22px; align-items: center;
+        margin-bottom: 26px;
+      }
+      .hero-cover { width: 148px; height: 148px; border-radius: 18px; display: grid; place-items: center; box-shadow: 0 18px 40px rgba(0,0,0,0.45); }
+      .hero-cover svg { width: 58px; height: 58px; color: rgba(255,255,255,0.92); }
+      .hero .tag { display: inline-block; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--cyan); border: 1px solid rgba(34,211,238,0.4); padding: 5px 10px; border-radius: 999px; margin-bottom: 10px; }
+      .hero h2 { font-size: clamp(1.35rem, 3vw, 1.9rem); font-weight: 800; line-height: 1.15; }
+      .hero .artist { color: var(--muted); font-weight: 600; margin-top: 6px; }
+      .hero-actions { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+
+      .btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        border-radius: 999px; border: 1px solid transparent; padding: 10px 20px;
+        font-weight: 800; font-size: 0.92rem; text-decoration: none; background: var(--panel-2); color: var(--txt);
+      }
+      .btn-play { background: linear-gradient(90deg, var(--violet-2), var(--pink)); color: #fff; box-shadow: 0 8px 24px rgba(236, 72, 153, 0.35); }
+      .btn-play:hover { filter: brightness(1.1); }
+      .btn-ghost { background: rgba(255,255,255,0.05); border-color: var(--line-soft); }
+      .btn-ghost:hover { border-color: var(--line); }
+      .btn-cyan { background: rgba(34, 211, 238, 0.12); border-color: rgba(34,211,238,0.45); color: #a5f3fc; }
+      .btn:disabled { opacity: 0.55; cursor: wait; }
+
+      /* ---------- Genre chips ---------- */
+      .chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 18px; }
+      .chip { padding: 8px 16px; border-radius: 999px; border: 1px solid var(--line-soft); background: var(--panel); color: var(--muted); font-weight: 700; font-size: 0.86rem; }
+      .chip:hover { color: var(--txt); border-color: var(--line); }
+      .chip.active { background: linear-gradient(90deg, rgba(124,58,237,0.5), rgba(244,63,142,0.4)); color: #fff; border-color: var(--line); }
+
+      .section-title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 26px 0 12px; }
+      .section-title h2 { font-size: 1.15rem; font-weight: 700; }
+      .section-title span { color: var(--muted-2); font-size: 0.85rem; font-weight: 600; }
+
+      /* ---------- Track rows ---------- */
+      .track-list { display: flex; flex-direction: column; gap: 6px; }
+      .track {
+        display: grid; grid-template-columns: 52px 1fr auto auto; align-items: center; gap: 14px;
+        padding: 9px 12px; border-radius: 14px; border: 1px solid transparent;
+        background: rgba(255,255,255,0.02);
+      }
+      .track:hover { background: rgba(168, 85, 247, 0.08); border-color: var(--line-soft); }
+      .track.playing { border-color: var(--line); background: linear-gradient(90deg, rgba(124,58,237,0.20), rgba(244,63,142,0.08)); }
+      .t-cover { width: 52px; height: 52px; border-radius: 10px; display: grid; place-items: center; position: relative; border: 0; padding: 0; }
+      .t-cover svg { width: 22px; height: 22px; color: rgba(255,255,255,0.9); }
+      .t-cover .mini-eq { position: absolute; inset: auto 6px 6px auto; display: none; gap: 2px; align-items: flex-end; height: 12px; }
+      .track.playing .t-cover .mini-eq { display: flex; }
+      .mini-eq i { width: 3px; background: var(--cyan); border-radius: 2px; animation: eq 0.9s ease-in-out infinite; }
+      .mini-eq i:nth-child(1) { height: 8px; } .mini-eq i:nth-child(2) { height: 12px; animation-delay: 0.2s; } .mini-eq i:nth-child(3) { height: 6px; animation-delay: 0.4s; }
+      @keyframes eq { 0%, 100% { transform: scaleY(0.5); } 50% { transform: scaleY(1); } }
+      @media (prefers-reduced-motion: reduce) { .mini-eq i { animation: none; } }
+      .t-meta { min-width: 0; }
+      .t-meta strong { display: block; font-size: 0.98rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .t-meta span { color: var(--muted); font-size: 0.85rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+      .t-genre { font-size: 0.74rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--cyan); border: 1px solid rgba(34,211,238,0.35); padding: 5px 10px; border-radius: 999px; white-space: nowrap; }
+      .like-btn { display: inline-flex; align-items: center; gap: 6px; background: transparent; border: 1px solid transparent; border-radius: 999px; padding: 8px 10px; color: var(--muted); font-weight: 800; font-size: 0.85rem; }
+      .like-btn svg { width: 19px; height: 19px; }
+      .like-btn:hover { color: var(--pink-2); }
+      .like-btn.liked { color: var(--pink); }
+      .like-btn.liked svg { fill: var(--pink); }
+
+      /* ---------- Cards grid (artistas / playlists) ---------- */
+      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 14px; }
+      .card { background: var(--panel); border: 1px solid var(--line-soft); border-radius: var(--radius); padding: 14px; }
+      .card:hover { border-color: var(--line); }
+      .card .c-cover { height: 104px; border-radius: 12px; display: grid; place-items: center; margin-bottom: 12px; }
+      .card .c-cover svg { width: 38px; height: 38px; color: rgba(255,255,255,0.9); }
+      .card strong { display: block; font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .card span { color: var(--muted); font-size: 0.83rem; font-weight: 600; }
+
+      /* ---------- Forms ---------- */
+      .form-card { background: var(--panel); border: 1px solid var(--line-soft); border-radius: 20px; padding: 22px; max-width: 640px; }
+      .field { margin-bottom: 16px; }
+      .field label { display: block; font-weight: 700; font-size: 0.9rem; margin-bottom: 7px; }
+      .field .hint { color: var(--muted-2); font-size: 0.8rem; font-weight: 600; margin-top: 6px; }
+      .field input[type="text"], .field select, .search-input {
+        width: 100%; background: var(--bg-2); border: 1px solid var(--line-soft); border-radius: 12px;
+        padding: 11px 14px; color: var(--txt); font-size: 0.95rem;
+      }
+      .field input[type="text"]:focus, .field select:focus, .search-input:focus { border-color: var(--violet); outline: none; box-shadow: 0 0 0 3px rgba(168,85,247,0.25); }
+      .field input[type="file"] { width: 100%; background: var(--bg-2); border: 1px dashed rgba(168,85,247,0.45); border-radius: 12px; padding: 14px; color: var(--muted); }
+      .check-list { display: flex; flex-direction: column; gap: 4px; max-height: 220px; overflow: auto; border: 1px solid var(--line-soft); border-radius: 12px; padding: 8px; background: var(--bg-2); }
+      .check-list label { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 9px; font-weight: 600; font-size: 0.9rem; cursor: pointer; }
+      .check-list label:hover { background: rgba(168,85,247,0.10); }
+      .check-list input { width: 18px; height: 18px; accent-color: var(--violet); }
+      .form-msg { margin-top: 14px; font-weight: 700; font-size: 0.9rem; display: none; }
+      .form-msg.ok { color: var(--ok); display: block; }
+      .form-msg.err { color: #fda4af; display: block; }
+
+      .search-wrap { position: relative; max-width: 640px; margin-bottom: 18px; }
+      .search-wrap svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted-2); width: 20px; height: 20px; }
+      .search-wrap .search-input { padding-left: 44px; border-radius: 999px; }
+
+      .demo-banner {
+        display: none; align-items: flex-start; gap: 12px;
+        border: 1px solid rgba(251, 191, 36, 0.45); background: rgba(251, 191, 36, 0.08);
+        border-radius: 14px; padding: 14px 16px; margin-bottom: 20px; line-height: 1.5; font-size: 0.9rem;
+      }
+      .demo-banner.show { display: flex; }
+      .demo-banner svg { color: var(--warn); margin-top: 2px; }
+      .demo-banner button { margin-left: auto; flex: none; }
+
+      .empty { border: 1px dashed var(--line); border-radius: 16px; padding: 28px 20px; text-align: center; color: var(--muted); line-height: 1.6; }
+      .empty strong { color: var(--txt); display: block; font-size: 1rem; margin-bottom: 4px; }
+
+      /* ---------- Planos ---------- */
+      .plans { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+      .plan-card { background: var(--panel); border: 1px solid var(--line-soft); border-radius: 18px; padding: 20px; display: flex; flex-direction: column; }
+      .plan-card.featured { border-color: var(--pink); background: linear-gradient(160deg, rgba(124,58,237,0.30), rgba(244,63,142,0.14)), var(--panel); }
+      .plan-card .p-tag { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--cyan); margin-bottom: 8px; }
+      .plan-card h3 { font-size: 1.05rem; margin-bottom: 4px; }
+      .plan-card .price { font-family: "Sora", sans-serif; font-size: 1.55rem; font-weight: 800; margin: 8px 0 2px; }
+      .plan-card .price small { font-size: 0.82rem; color: var(--muted); font-weight: 600; }
+      .plan-card ul { list-style: none; margin: 12px 0 18px; padding: 0; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+      .plan-card li { color: var(--muted); font-size: 0.9rem; line-height: 1.45; padding-left: 20px; position: relative; }
+      .plan-card li::before { content: ""; position: absolute; left: 0; top: 7px; width: 8px; height: 8px; border-radius: 50%; background: linear-gradient(135deg, var(--cyan), var(--violet)); }
+      .plan-note { color: var(--muted); font-size: 0.88rem; line-height: 1.6; margin-top: 18px; max-width: 70ch; }
+
+      /* ---------- Servidor guide ---------- */
+      .steps { display: flex; flex-direction: column; gap: 14px; max-width: 820px; }
+      .step { display: grid; grid-template-columns: 40px 1fr; gap: 14px; background: var(--panel); border: 1px solid var(--line-soft); border-radius: 16px; padding: 18px; }
+      .step .num { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-family: "Sora", sans-serif; font-weight: 800; background: linear-gradient(135deg, var(--violet-2), var(--pink)); color: #fff; }
+      .step h3 { font-size: 1rem; margin-bottom: 6px; }
+      .step p, .step li { color: var(--muted); line-height: 1.6; font-size: 0.92rem; }
+      .step ul { margin: 8px 0 0; padding-left: 18px; }
+      code, .codeblock { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+      .inline-code { background: rgba(34,211,238,0.12); color: #a5f3fc; padding: 2px 7px; border-radius: 6px; font-size: 0.86em; }
+      .codeblock {
+        background: #05030c; border: 1px solid var(--line-soft); border-radius: 14px;
+        padding: 16px; overflow-x: auto; font-size: 0.8rem; line-height: 1.55; color: #d8ccff; white-space: pre; margin: 10px 0 0;
+      }
+      .code-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+      .api-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+      .api-item { display: flex; gap: 12px; align-items: baseline; background: var(--bg-2); border: 1px solid var(--line-soft); border-radius: 10px; padding: 10px 14px; flex-wrap: wrap; }
+      .api-item .method { font-family: ui-monospace, Menlo, monospace; font-weight: 800; font-size: 0.78rem; padding: 3px 9px; border-radius: 6px; }
+      .method.get { background: rgba(34,211,238,0.15); color: var(--cyan); }
+      .method.post { background: rgba(244,63,142,0.15); color: var(--pink-2); }
+      .api-item .path { font-family: ui-monospace, Menlo, monospace; font-size: 0.86rem; color: var(--txt); }
+      .api-item .desc { color: var(--muted); font-size: 0.85rem; }
+
+      /* ---------- Player ---------- */
+      .player {
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+        height: var(--player-h);
+        display: grid; grid-template-columns: minmax(180px, 1fr) auto minmax(180px, 1fr); align-items: center; gap: 16px;
+        padding: 10px 20px calc(10px + env(safe-area-inset-bottom));
+        background: rgba(10, 5, 24, 0.92); border-top: 1px solid var(--line);
+        backdrop-filter: blur(12px);
+      }
+      .p-now { display: flex; align-items: center; gap: 12px; min-width: 0; }
+      .p-cover { width: 52px; height: 52px; border-radius: 10px; display: grid; place-items: center; flex: none; }
+      .p-cover svg { width: 22px; height: 22px; color: rgba(255,255,255,0.9); }
+      .p-now strong { display: block; font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .p-now span { color: var(--muted); font-size: 0.82rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+      .p-controls { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: min(440px, 42vw); }
+      .p-buttons { display: flex; align-items: center; gap: 6px; }
+      .p-btn { background: transparent; border: 0; color: var(--muted); border-radius: 50%; width: 40px; height: 40px; display: grid; place-items: center; padding: 0; }
+      .p-btn:hover { color: var(--txt); }
+      .p-btn svg { width: 22px; height: 22px; }
+      .p-btn.main { width: 48px; height: 48px; background: linear-gradient(135deg, var(--violet-2), var(--pink)); color: #fff; box-shadow: 0 6px 20px rgba(236,72,153,0.4); }
+      .p-btn.main svg { width: 24px; height: 24px; }
+      .p-progress { display: flex; align-items: center; gap: 10px; width: 100%; }
+      .p-progress span { font-size: 0.74rem; color: var(--muted-2); font-weight: 700; min-width: 34px; text-align: center; font-variant-numeric: tabular-nums; }
+      input[type="range"].seek { flex: 1; accent-color: var(--pink); height: 28px; cursor: pointer; }
+      .p-right { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
+      .p-right input[type="range"] { width: 96px; accent-color: var(--violet); cursor: pointer; }
+      .p-like.liked { color: var(--pink); }
+      .p-like.liked svg { fill: var(--pink); }
+
+      .mobile-nav { display: none; }
+      .toast-wrap { position: fixed; right: 16px; bottom: calc(var(--player-h) + 16px); z-index: 60; display: flex; flex-direction: column; gap: 8px; }
+      .toast { background: var(--panel-2); border: 1px solid var(--line); color: var(--txt); border-radius: 12px; padding: 12px 16px; font-weight: 700; font-size: 0.9rem; box-shadow: 0 12px 32px rgba(0,0,0,0.5); max-width: min(340px, 86vw); }
+      .toast.err { border-color: rgba(244,63,94,0.6); }
+
+      /* ---------- Mobile ---------- */
+      @media (max-width: 860px) {
+        .app { grid-template-columns: 1fr; }
+        .sidebar { display: none; }
+        main { padding: 20px 16px calc(var(--player-h) + var(--mobilenav-h) + 34px); display: flex; flex-direction: column; }
+        .view { order: 1; width: 100%; }
+        .demo-banner { order: 2; margin: 22px 0 0; }
+        .hero { grid-template-columns: 96px 1fr; padding: 18px; gap: 16px; }
+        .hero-cover { width: 96px; height: 96px; }
+        .hero-cover svg { width: 40px; height: 40px; }
+        .track { grid-template-columns: 48px 1fr auto; }
+        .t-genre { display: none; }
+        .player { grid-template-columns: 1fr auto; height: auto; min-height: var(--player-h); bottom: var(--mobilenav-h); padding: 8px 12px; gap: 10px; }
+        .p-controls { min-width: 0; order: 2; }
+        .p-progress { display: none; }
+        .p-right { display: none; }
+        .p-now strong { max-width: 34vw; }
+        .mobile-nav {
+          display: grid; grid-template-columns: repeat(6, 1fr);
+          position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; height: calc(var(--mobilenav-h) + env(safe-area-inset-bottom));
+          padding-bottom: env(safe-area-inset-bottom);
+          background: rgba(10, 5, 24, 0.96); border-top: 1px solid var(--line-soft); backdrop-filter: blur(12px);
+        }
+        .mobile-nav button { background: transparent; border: 0; color: var(--muted-2); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 0.68rem; font-weight: 800; padding: 6px 2px; }
+        .mobile-nav button svg { width: 21px; height: 21px; }
+        .mobile-nav button.active { color: var(--txt); }
+        .mobile-nav button.active svg { color: var(--cyan); }
+        .toast-wrap { bottom: calc(var(--player-h) + var(--mobilenav-h) + 24px); }
+        .step { grid-template-columns: 1fr; }
+        .step .num { width: 34px; height: 34px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="wave" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+          <div><strong>Onda Sonora</strong><small>Versão Web</small></div>
+        </div>
+        <nav aria-label="Navegação principal">
+          <button class="nav-btn active" data-nav="inicio" type="button">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>
+            Início
+          </button>
+          <button class="nav-btn" data-nav="buscar" type="button">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+            Buscar
+          </button>
+          <button class="nav-btn" data-nav="biblioteca" type="button">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>
+            Biblioteca
+          </button>
+          <button class="nav-btn" data-nav="planos" type="button">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 7l9 5 9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg>
+            Planos
+          </button>
+          <button class="nav-btn" data-nav="enviar" type="button">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m6 10 6-6 6 6"/><path d="M4 20h16"/></svg>
+            Enviar música
+          </button>
+          <button class="nav-btn" data-nav="servidor" type="button">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg>
+            Servidor próprio
+          </button>
+        </nav>
+        <div class="side-foot">
+          <span class="status-pill" id="statusPill"><span class="dot"></span><span id="statusText">Conectando…</span></span>
+          <p>Esta página é o <strong>public/index.html</strong> do seu servidor Node.js. Ela conversa com a API em <span class="inline-code">/api</span>.</p>
+        </div>
+      </aside>
+
+      <main>
+        <div class="demo-banner" id="demoBanner" role="status">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+          <p><strong>Modo demonstração.</strong> O servidor em <span class="inline-code">/api</span> não respondeu, então você está ouvindo músicas de exemplo geradas no navegador. Curtidas, envios e playlists funcionam só nesta sessão. Veja a aba <strong>Servidor próprio</strong> para colocar a API no ar.</p>
+          <button class="btn btn-ghost" id="retryBtn" type="button">Tentar de novo</button>
+        </div>
+
+        <!-- INÍCIO -->
+        <section class="view active" id="view-inicio">
+          <div class="view-head">
+            <h1 id="greeting">Boa noite</h1>
+            <p>Ouça as músicas da comunidade, curta suas favoritas e descubra artistas independentes de todos os gêneros.</p>
+          </div>
+          <div class="hero" id="heroBox" hidden>
+            <div class="hero-cover" id="heroCover"></div>
+            <div>
+              <span class="tag">Destaque da comunidade</span>
+              <h2 id="heroTitle">—</h2>
+              <p class="artist" id="heroArtist">—</p>
+              <div class="hero-actions">
+                <button class="btn btn-play" id="heroPlay" type="button">
+                  <svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>
+                  Ouvir agora
+                </button>
+                <button class="btn btn-ghost" id="heroLike" type="button">Curtir</button>
+              </div>
+            </div>
+          </div>
+          <div class="chips" id="genreChips" role="group" aria-label="Filtrar por gênero"></div>
+          <div class="section-title"><h2>Todas as músicas</h2><span id="trackCount"></span></div>
+          <div class="track-list" id="trackList"></div>
+          <div class="section-title"><h2>Artistas em alta</h2><span>quem a comunidade está ouvindo</span></div>
+          <div class="grid" id="artistGrid"></div>
+        </section>
+
+        <!-- BUSCAR -->
+        <section class="view" id="view-buscar">
+          <div class="view-head">
+            <h1>Buscar</h1>
+            <p>Procure por título, artista ou gênero. A busca filtra a lista na hora, sem recarregar a página.</p>
+          </div>
+          <div class="search-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+            <input class="search-input" id="searchInput" type="text" placeholder="Ex.: sertanejo, nome da música, artista…" autocomplete="off" />
+          </div>
+          <div class="track-list" id="searchResults"></div>
+        </section>
+
+        <!-- BIBLIOTECA -->
+        <section class="view" id="view-biblioteca">
+          <div class="view-head">
+            <h1>Sua biblioteca</h1>
+            <p>Suas músicas curtidas e suas playlists ficam aqui.</p>
+          </div>
+          <div class="section-title"><h2>Músicas curtidas</h2><span id="likedCount"></span></div>
+          <div class="track-list" id="likedList"></div>
+          <div class="section-title"><h2>Suas playlists</h2><span id="playlistCount"></span></div>
+          <div class="grid" id="playlistGrid" style="margin-bottom:22px"></div>
+          <div class="form-card">
+            <h2 style="font-size:1.05rem; margin-bottom:6px">Criar playlist</h2>
+            <p style="color:var(--muted); font-size:0.9rem; margin-bottom:16px; line-height:1.55">Dê um nome e marque as músicas que entram nela. A playlist é salva pela API em <span class="inline-code">POST /api/playlists</span>.</p>
+            <form id="playlistForm">
+              <div class="field">
+                <label for="plName">Nome da playlist</label>
+                <input type="text" id="plName" placeholder="Ex.: Modão pra estrada" required maxlength="60" />
+              </div>
+              <div class="field">
+                <label>Músicas da playlist</label>
+                <div class="check-list" id="plTracks"></div>
+              </div>
+              <button class="btn btn-play" type="submit">Criar playlist</button>
+              <p class="form-msg" id="plMsg"></p>
+            </form>
+          </div>
+        </section>
+
+        <!-- ENVIAR -->
+        <section class="view" id="view-enviar">
+          <div class="view-head">
+            <h1>Enviar música</h1>
+            <p>É artista? Publique sua música para toda a comunidade ouvir. O arquivo de áudio é enviado em base64 para <span class="inline-code">POST /api/tracks</span>.</p>
+          </div>
+          <div class="form-card">
+            <form id="uploadForm">
+              <div class="field">
+                <label for="upTitle">Título da música</label>
+                <input type="text" id="upTitle" placeholder="Ex.: Coração de Aço" required maxlength="80" />
+              </div>
+              <div class="field">
+                <label for="upArtist">Artista</label>
+                <input type="text" id="upArtist" placeholder="Seu nome artístico" required maxlength="60" />
+              </div>
+              <div class="field">
+                <label for="upGenre">Gênero</label>
+                <select id="upGenre">
+                  <option>Sertanejo</option><option>Pop</option><option>Rock</option><option>MPB</option>
+                  <option>Funk</option><option>Eletrônica</option><option>Rap / Trap</option><option>Gospel</option>
+                  <option>Pagode</option><option>Forró</option><option>Outro</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="upFile">Arquivo de áudio</label>
+                <input type="file" id="upFile" accept="audio/*" required />
+                <p class="hint" id="fileHint">MP3, WAV, OGG ou M4A. Arquivos grandes demoram mais para enviar em base64 — prefira até ~10 MB.</p>
+              </div>
+              <button class="btn btn-play" type="submit" id="upBtn">Publicar música</button>
+              <p class="form-msg" id="upMsg"></p>
+            </form>
+          </div>
+        </section>
+
+        <!-- PLANOS -->
+        <section class="view" id="view-planos">
+          <div class="view-head">
+            <h1>Planos</h1>
+            <p>Como o Onda Sonora ganha dinheiro: quem ouve pode virar Premium, quem canta pode impulsionar a própria música, e quem curte pode apoiar o artista direto.</p>
+          </div>
+          <div class="plans">
+            <div class="plan-card">
+              <span class="p-tag">Para ouvintes</span>
+              <h3>Grátis</h3>
+              <p class="price">R$ 0<small> / sempre</small></p>
+              <ul>
+                <li>Ouvir todas as músicas da comunidade</li>
+                <li>Criar playlists e curtir faixas</li>
+                <li>Com anúncios entre as músicas</li>
+              </ul>
+              <button class="btn btn-ghost" type="button" data-plan="Grátis">Usar grátis</button>
+            </div>
+            <div class="plan-card featured">
+              <span class="p-tag">Para ouvintes</span>
+              <h3>Premium</h3>
+              <p class="price">R$ 9,90<small> / mês</small></p>
+              <ul>
+                <li>Sem anúncios</li>
+                <li>Download para ouvir offline</li>
+                <li>Som em qualidade maior</li>
+                <li>Pular músicas sem limite</li>
+              </ul>
+              <button class="btn btn-play" type="button" data-plan="Premium">Tenho interesse</button>
+            </div>
+            <div class="plan-card">
+              <span class="p-tag">Para artistas</span>
+              <h3>Artista Pro</h3>
+              <p class="price">R$ 14,90<small> / mês</small></p>
+              <ul>
+                <li>Upload ilimitado de músicas</li>
+                <li>Estatísticas de quem ouve você</li>
+                <li>Selo de artista verificado</li>
+              </ul>
+              <button class="btn btn-ghost" type="button" data-plan="Artista Pro">Tenho interesse</button>
+            </div>
+            <div class="plan-card">
+              <span class="p-tag">Para artistas</span>
+              <h3>Destaque Pago</h3>
+              <p class="price">R$ 19,90<small> / campanha</small></p>
+              <ul>
+                <li>Sua música no topo da página inicial</li>
+                <li>Aparece primeiro nas buscas do seu gênero</li>
+                <li>Ideal para lançamento de música nova</li>
+              </ul>
+              <button class="btn btn-ghost" type="button" data-plan="Destaque Pago">Tenho interesse</button>
+            </div>
+            <div class="plan-card">
+              <span class="p-tag">Para fãs</span>
+              <h3>Gorjetas</h3>
+              <p class="price">Você escolhe<small> o valor</small></p>
+              <ul>
+                <li>Apoie direto o artista que você curte</li>
+                <li>O valor vai para o artista, com uma pequena comissão da plataforma</li>
+              </ul>
+              <button class="btn btn-ghost" type="button" data-plan="Gorjetas">Tenho interesse</button>
+            </div>
+            <div class="plan-card">
+              <span class="p-tag">Para negócios</span>
+              <h3>Parcerias Locais</h3>
+              <p class="price">Sob consulta</p>
+              <ul>
+                <li>Comércios, rádios e eventos da região divulgando dentro do app</li>
+                <li>Espaço de anúncio para o público da sua cidade</li>
+              </ul>
+              <button class="btn btn-ghost" type="button" data-plan="Parcerias Locais">Tenho interesse</button>
+            </div>
+          </div>
+          <p class="plan-note">O botão <strong>“Tenho interesse”</strong> registra sua intenção. A cobrança de verdade entra quando você ligar uma forma de pagamento no seu servidor (Pix, Stripe ou a loja de aplicativos) — os textos completos de cada plano já estão no documento de lançamento que você recebeu.</p>
+          <p class="form-msg" id="planMsg"></p>
+        </section>
+
+        <!-- SERVIDOR -->
+        <section class="view" id="view-servidor">
+          <div class="view-head">
+            <h1>Servidor próprio: como colocar no ar</h1>
+            <p>Esta página já é a interface pronta. Falta só o servidor Node.js que guarda as músicas e responde na API <span class="inline-code">/api</span>. Siga os passos abaixo — em poucos minutos o Onda Sonora está rodando no seu servidor.</p>
+          </div>
+          <div class="steps">
+            <div class="step">
+              <div class="num">1</div>
+              <div>
+                <h3>Instale o Node.js</h3>
+                <p>No seu computador ou no VPS, instale o <strong>Node.js LTS</strong> (versão 18 ou mais nova) pelo site oficial nodejs.org. Ele traz junto o gerenciador de pacotes <span class="inline-code">npm</span>.</p>
+              </div>
+            </div>
+            <div class="step">
+              <div class="num">2</div>
+              <div>
+                <h3>Crie a pasta do projeto e instale as dependências</h3>
+                <div class="codeblock">mkdir onda-sonora
+cd onda-sonora
+npm init -y
+npm install express cors</div>
+              </div>
+            </div>
+            <div class="step">
+              <div class="num">3</div>
+              <div>
+                <h3>Monte a estrutura de pastas</h3>
+                <div class="codeblock">onda-sonora/
+  server.js        ← o servidor (passo 4)
+  package.json     ← criado pelo npm init
+  db.json          ← criado sozinho na primeira música
+  public/
+    index.html     ← ESTA página (salve com esse nome)</div>
+                <p style="margin-top:10px">Baixe esta página e salve como <span class="inline-code">public/index.html</span>. O servidor entrega ela automaticamente na raiz do site.</p>
+              </div>
+            </div>
+            <div class="step">
+              <div class="num">4</div>
+              <div>
+                <h3>Crie o server.js</h3>
+                <p>Este servidor mínimo já implementa tudo que a interface usa: listar músicas, curtir, enviar música em base64 e criar playlists, salvando tudo num arquivo <span class="inline-code">db.json</span>.</p>
+                <div class="codeblock" id="serverCode">const express = require('express');
+const cors = require('cors');
+const fs = require('fs');
+const path = require('path');
+
+const app = express();
+app.use(cors());
+app.use(express.json({ limit: '50mb' }));
+app.use(express.static('public'));
+
+const DB = path.join(__dirname, 'db.json');
+function readDB() {
+  try { return JSON.parse(fs.readFileSync(DB, 'utf8')); }
+  catch (e) { return { tracks: [], playlists: [] }; }
+}
+function writeDB(d) { fs.writeFileSync(DB, JSON.stringify(d, null, 2)); }
+
+app.get('/api/tracks', (req, res) =&gt; res.json(readDB().tracks));
+
+app.post('/api/tracks', (req, res) =&gt; {
+  const db = readDB();
+  const t = {
+    id: Date.now().toString(),
+    title: req.body.title,
+    artist: req.body.artist,
+    genre: req.body.genre,
+    audio: req.body.audio,
+    likes: 0
+  };
+  db.tracks.push(t);
+  writeDB(db);
+  res.status(201).json(t);
+});
+
+app.post('/api/tracks/:id/like', (req, res) =&gt; {
+  const db = readDB();
+  const t = db.tracks.find((x) =&gt; x.id === req.params.id);
+  if (!t) return res.status(404).json({ error: 'Musica nao encontrada' });
+  t.likes = (t.likes || 0) + 1;
+  writeDB(db);
+  res.json(t);
+});
+
+app.get('/api/playlists', (req, res) =&gt; res.json(readDB().playlists));
+
+app.post('/api/playlists', (req, res) =&gt; {
+  const db = readDB();
+  const p = {
+    id: Date.now().toString(),
+    name: req.body.name,
+    trackIds: req.body.trackIds || []
+  };
+  db.playlists.push(p);
+  writeDB(db);
+  res.status(201).json(p);
+});
+
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () =&gt; console.log('Onda Sonora rodando em http://localhost:' + PORT));</div>
+                <div class="code-actions">
+                  <button class="btn btn-cyan" id="copyServer" type="button">Copiar server.js</button>
+                  <button class="btn btn-ghost" id="dlServer" type="button">Baixar server.js</button>
+                </div>
+              </div>
+            </div>
+            <div class="step">
+              <div class="num">5</div>
+              <div>
+                <h3>Rode o servidor</h3>
+                <div class="codeblock">node server.js</div>
+                <p style="margin-top:10px">Abra <span class="inline-code">http://localhost:3000</span> no navegador. A etiqueta no canto da tela muda para <strong>“Servidor conectado”</strong> e as músicas passam a ser salvas de verdade no <span class="inline-code">db.json</span>.</p>
+              </div>
+            </div>
+            <div class="step">
+              <div class="num">6</div>
+              <div>
+                <h3>Deixe no ar 24h num VPS</h3>
+                <ul>
+                  <li>Contrate um VPS Linux (planos básicos já aguentam o começo) e copie a pasta do projeto para ele.</li>
+                  <li>Use o <strong>PM2</strong> para o servidor nunca cair: <span class="inline-code">npm install -g pm2</span>, depois <span class="inline-code">pm2 start server.js --name onda-sonora</span> e <span class="inline-code">pm2 save</span>.</li>
+                  <li>Aponte seu domínio para o IP do VPS e coloque um <strong>Nginx</strong> na frente como proxy reverso (porta 80 → 3000).</li>
+                  <li>Ative o cadeado HTTPS gratuito com <strong>Certbot / Let's Encrypt</strong>: <span class="inline-code">sudo certbot --nginx -d seudominio.com.br</span>.</li>
+                </ul>
+              </div>
+            </div>
+            <div class="step">
+              <div class="num">7</div>
+              <div>
+                <h3>Rotas da API que esta página usa</h3>
+                <div class="api-list">
+                  <div class="api-item"><span class="method get">GET</span><span class="path">/api/tracks</span><span class="desc">Lista todas as músicas</span></div>
+                  <div class="api-item"><span class="method post">POST</span><span class="path">/api/tracks</span><span class="desc">Envia música: título, artista, gênero e áudio em base64</span></div>
+                  <div class="api-item"><span class="method post">POST</span><span class="path">/api/tracks/:id/like</span><span class="desc">Curte uma música</span></div>
+                  <div class="api-item"><span class="method get">GET</span><span class="path">/api/playlists</span><span class="desc">Lista as playlists</span></div>
+                  <div class="api-item"><span class="method post">POST</span><span class="path">/api/playlists</span><span class="desc">Cria playlist com nome e músicas</span></div>
+                </div>
+                <p style="margin-top:12px">Conforme o público crescer, o próximo passo é trocar o <span class="inline-code">db.json</span> por um banco de verdade (SQLite ou PostgreSQL) e guardar os áudios num armazenamento de arquivos, em vez de base64 no banco.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- PLAYER -->
+    <div class="player" role="region" aria-label="Player de música">
+      <div class="p-now">
+        <div class="p-cover" id="pCover"></div>
+        <div style="min-width:0">
+          <strong id="pTitle">Nenhuma música tocando</strong>
+          <span id="pArtist">Escolha uma música para ouvir</span>
+        </div>
+        <button class="p-btn p-like" id="pLike" type="button" aria-label="Curtir música atual">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3.4 1-4.5 2.5C10.9 4 9.3 3 7.5 3A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z"/></svg>
+        </button>
+      </div>
+      <div class="p-controls">
+        <div class="p-buttons">
+          <button class="p-btn" id="prevBtn" type="button" aria-label="Música anterior">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9.5 12z"/></svg>
+          </button>
+          <button class="p-btn main" id="playBtn" type="button" aria-label="Tocar ou pausar">
+            <svg id="playIcon" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>
+            <svg id="pauseIcon" viewBox="0 0 24 24" fill="currentColor" style="display:none"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
+          </button>
+          <button class="p-btn" id="nextBtn" type="button" aria-label="Próxima música">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l10.5-7z"/></svg>
+          </button>
+        </div>
+        <div class="p-progress">
+          <span id="curTime">0:00</span>
+          <input type="range" class="seek" id="seekBar" min="0" max="100" value="0" step="0.1" aria-label="Progresso da música" />
+          <span id="durTime">0:00</span>
+        </div>
+      </div>
+      <div class="p-right">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--muted)"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.6 5.4a9 9 0 0 1 0 13.2"/></svg>
+        <input type="range" id="volBar" min="0" max="1" step="0.05" value="0.85" aria-label="Volume" />
+      </div>
+    </div>
+
+    <!-- MOBILE NAV -->
+    <nav class="mobile-nav" aria-label="Navegação">
+      <button data-nav="inicio" class="active" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>Início
+      </button>
+      <button data-nav="buscar" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>Buscar
+      </button>
+      <button data-nav="biblioteca" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>Biblioteca
+      </button>
+      <button data-nav="planos" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 7l9 5 9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg>Planos
+      </button>
+      <button data-nav="enviar" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m6 10 6-6 6 6"/><path d="M4 20h16"/></svg>Enviar
+      </button>
+      <button data-nav="servidor" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg>Servidor
+      </button>
+    </nav>
+
+    <div class="toast-wrap" id="toastWrap" aria-live="polite"></div>
+    <audio id="audio" preload="metadata"></audio>
+
+    <script>
+      'use strict';
+      var API = '/api';
+
+      /* ============ Utilidades ============ */
+      function $(id) { return document.getElementById(id); }
+      function esc(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+      }
+      function fmtTime(sec) {
+        if (!isFinite(sec) || sec < 0) sec = 0;
+        var m = Math.floor(sec / 60), s = Math.floor(sec % 60);
+        return m + ':' + (s < 10 ? '0' : '') + s;
+      }
+      function toast(msg, isErr) {
+        var el = document.createElement('div');
+        el.className = 'toast' + (isErr ? ' err' : '');
+        el.textContent = msg;
+        $('toastWrap').appendChild(el);
+        setTimeout(function () { el.remove(); }, 3600);
+      }
+      var GRADS = [
+        ['#7c3aed', '#f43f8e'], ['#0891b2', '#7c3aed'], ['#db2777', '#f59e0b'],
+        ['#2563eb', '#22d3ee'], ['#9333ea', '#22d3ee'], ['#e11d48', '#7c3aed'],
+        ['#0ea5e9', '#a855f7'], ['#f43f8e', '#8b5cf6']
+      ];
+      function gradFor(str) {
+        var h = 0;
+        String(str || '').split('').forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) >>> 0; });
+        var g = GRADS[h % GRADS.length];
+        return 'linear-gradient(135deg,' + g[0] + ',' + g[1] + ')';
+      }
+      var NOTE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
+      var HEART_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3.4 1-4.5 2.5C10.9 4 9.3 3 7.5 3A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z"/></svg>';
+
+      /* ============ Áudio de demonstração (sintetizado no navegador) ============ */
+      function synthWavUrl(baseFreq, pattern) {
+        var sr = 22050, dur = 9, n = Math.floor(sr * dur);
+        var buf = new Float32Array(n);
+        var stepDur = 0.75;
+        for (var i = 0; i < pattern.length; i++) {
+          var f = baseFreq * pattern[i];
+          var start = Math.floor(i * stepDur * sr);
+          var len = Math.floor(stepDur * sr * 0.92);
+          for (var j = 0; j < len && start + j < n; j++) {
+            var t = j / sr;
+            var env = Math.min(1, j / (sr * 0.02)) * Math.pow(1 - j / len, 1.4);
+            buf[start + j] += 0.32 * env * (Math.sin(2 * Math.PI * f * t) + 0.35 * Math.sin(4 * Math.PI * f * t));
+            buf[start + j] += 0.10 * env * Math.sin(2 * Math.PI * (f / 2) * t);
+          }
+        }
+        var bytes = new Uint8Array(44 + n * 2);
+        var dv = new DataView(bytes.buffer);
+        function ws(off, s) { for (var k = 0; k < s.length; k++) dv.setUint8(off + k, s.charCodeAt(k)); }
+        ws(0, 'RIFF'); dv.setUint32(4, 36 + n * 2, true); ws(8, 'WAVE'); ws(12, 'fmt ');
+        dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+        dv.setUint32(24, sr, true); dv.setUint32(28, sr * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true);
+        ws(36, 'data'); dv.setUint32(40, n * 2, true);
+        for (var m = 0; m < n; m++) {
+          var v = Math.max(-1, Math.min(1, buf[m]));
+          dv.setInt16(44 + m * 2, v * 0x7fff, true);
+        }
+        return URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' }));
+      }
+      function demoTracks() {
+        var defs = [
+          { title: 'Coração de Aço', artist: 'Hungria', genre: 'Rap / Trap', base: 220, pat: [1, 1.5, 1.335, 1, 1.5, 2, 1.5, 1.335, 1, 1.189, 1.335, 1.5] },
+          { title: 'Estrada de Minas', artist: 'Dupla Sertaneja Raiz', genre: 'Sertanejo', base: 196, pat: [1, 1.25, 1.5, 1.25, 1, 1.5, 2, 1.5, 1.25, 1, 0.84, 1] },
+          { title: 'Neon na Pista', artist: 'DJ Prisma', genre: 'Eletrônica', base: 261.6, pat: [1, 1, 1.5, 1, 2, 1.5, 1, 1, 1.335, 1.5, 2, 1.5] },
+          { title: 'Garagem 95', artist: 'Banda Voltagem', genre: 'Rock', base: 164.8, pat: [1, 1, 1.189, 1.335, 1, 1, 1.5, 1.335, 1.189, 1, 0.89, 1] },
+          { title: 'Baile da Onda', artist: 'MC Litoral', genre: 'Funk', base: 233.1, pat: [1, 1.335, 1, 1.5, 1, 1.335, 2, 1.5, 1.335, 1, 1.5, 1.335] },
+          { title: 'Varanda e Violão', artist: 'Clara Nunes Jr.', genre: 'MPB', base: 174.6, pat: [1, 1.189, 1.335, 1.5, 1.335, 1.189, 1, 1.189, 1.335, 1.25, 1, 1] },
+          { title: 'Luz que Guia', artist: 'Coral Esperança', genre: 'Gospel', base: 207.7, pat: [1, 1.25, 1.5, 2, 1.5, 1.25, 1.5, 1.25, 1, 1.25, 1.5, 1] },
+          { title: 'Pagode do Bairro', artist: 'Grupo Quintal', genre: 'Pagode', base: 185, pat: [1, 1.335, 1.5, 1.335, 1, 1.5, 1.335, 1, 2, 1.5, 1.335, 1] }
+        ];
+        return defs.map(function (d, i) {
+          return {
+            id: 'demo-' + (i + 1), title: d.title, artist: d.artist, genre: d.genre,
+            likes: [128, 342, 517, 203, 468, 156, 289, 231][i], liked: false,
+            src: synthWavUrl(d.base, d.pat), demo: true
+          };
+        });
+      }
+
+      /* ============ Estado ============ */
+      var state = {
+        tracks: [], playlists: [], apiOnline: false,
+        currentId: null, genre: 'Todos', query: ''
+      };
+      var audio = $('audio');
+
+      function normalizeTrack(t) {
+        var src = t.audioUrl || t.url || t.src || null;
+        if (!src && typeof t.audio === 'string' && (t.audio.indexOf('data:') === 0 || t.audio.indexOf('http') === 0 || t.audio.indexOf('/') === 0)) src = t.audio;
+        return {
+          id: String(t.id != null ? t.id : t._id),
+          title: t.title || t.titulo || 'Sem título',
+          artist: t.artist || t.artista || 'Artista desconhecido',
+          genre: t.genre || t.genero || 'Outro',
+          likes: t.likes || 0,
+          liked: !!t.liked,
+          src: src,
+          demo: !!t.demo
+        };
+      }
+      function currentTrack() {
+        for (var i = 0; i < state.tracks.length; i++) if (state.tracks[i].id === state.currentId) return state.tracks[i];
+        return null;
+      }
+
+      /* ============ API ============ */
+      function apiGet(path) {
+        return fetch(API + path).then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json();
+        });
+      }
+      function apiPost(path, body) {
+        return fetch(API + path, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body || {})
+        }).then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json().catch(function () { return {}; });
+        });
+      }
+      function setStatus(online) {
+        state.apiOnline = online;
+        $('statusPill').classList.toggle('on', online);
+        $('statusText').textContent = online ? 'Servidor conectado' : 'Modo demonstração';
+        $('demoBanner').classList.toggle('show', !online);
+      }
+      function loadData() {
+        return apiGet('/tracks').then(function (list) {
+          state.tracks = (Array.isArray(list) ? list : []).map(normalizeTrack);
+          setStatus(true);
+          return apiGet('/playlists').then(function (pls) {
+            state.playlists = Array.isArray(pls) ? pls : [];
+          }).catch(function () { state.playlists = []; });
+        }).catch(function () {
+          if (!state.tracks.length) state.tracks = demoTracks();
+          setStatus(false);
+        }).then(renderAll);
+      }
+
+      /* ============ Renderização ============ */
+      function trackRow(t) {
+        var playing = t.id === state.currentId;
+        return '<div class="track' + (playing ? ' playing' : '') + '" data-id="' + esc(t.id) + '">' +
+          '<button class="t-cover" type="button" data-act="play" aria-label="Tocar ' + esc(t.title) + '" style="background:' + gradFor(t.title + t.artist) + '">' + NOTE_SVG +
+          '<span class="mini-eq"><i></i><i></i><i></i></span></button>' +
+          '<div class="t-meta"><strong>' + esc(t.title) + '</strong><span>' + esc(t.artist) + '</span></div>' +
+          '<span class="t-genre">' + esc(t.genre) + '</span>' +
+          '<button class="like-btn' + (t.liked ? ' liked' : '') + '" type="button" data-act="like" aria-label="Curtir ' + esc(t.title) + '">' + HEART_SVG + '<span>' + t.likes + '</span></button>' +
+          '</div>';
+      }
+      function renderTracks() {
+        var list = state.tracks.filter(function (t) { return state.genre === 'Todos' || t.genre === state.genre; });
+        $('trackList').innerHTML = list.length ? list.map(trackRow).join('') :
+          '<div class="empty"><strong>Nenhuma música por aqui</strong>Quando um artista enviar uma música deste gênero, ela aparece nesta lista.</div>';
+        $('trackCount').textContent = state.tracks.length + (state.tracks.length === 1 ? ' música' : ' músicas');
+        var genres = ['Todos'];
+        state.tracks.forEach(function (t) { if (genres.indexOf(t.genre) < 0) genres.push(t.genre); });
+        $('genreChips').innerHTML = genres.map(function (g) {
+          return '<button class="chip' + (g === state.genre ? ' active' : '') + '" type="button" data-genre="' + esc(g) + '">' + esc(g) + '</button>';
+        }).join('');
+        var hero = state.tracks.slice().sort(function (a, b) { return b.likes - a.likes; })[0];
+        if (hero) {
+          $('heroBox').hidden = false;
+          $('heroCover').style.background = gradFor(hero.title + hero.artist);
+          $('heroCover').innerHTML = NOTE_SVG;
+          $('heroTitle').textContent = hero.title;
+          $('heroArtist').textContent = hero.artist + ' · ' + hero.genre + ' · ' + hero.likes + ' curtidas';
+          $('heroPlay').onclick = function () { playTrack(hero.id); };
+          $('heroLike').onclick = function () { likeTrack(hero.id); };
+        }
+        var byArtist = {};
+        state.tracks.forEach(function (t) {
+          if (!byArtist[t.artist]) byArtist[t.artist] = { name: t.artist, likes: 0, count: 0, genre: t.genre };
+          byArtist[t.artist].likes += t.likes; byArtist[t.artist].count++;
+        });
+        var artists = Object.keys(byArtist).map(function (k) { return byArtist[k]; }).sort(function (a, b) { return b.likes - a.likes; }).slice(0, 8);
+        $('artistGrid').innerHTML = artists.map(function (a) {
+          return '<div class="card"><div class="c-cover" style="background:' + gradFor(a.name) + '">' + NOTE_SVG + '</div>' +
+            '<strong>' + esc(a.name) + '</strong><span>' + a.count + (a.count === 1 ? ' música' : ' músicas') + ' · ' + a.likes + ' curtidas</span></div>';
+        }).join('');
+      }
+      function renderSearch() {
+        var q = state.query.trim().toLowerCase();
+        var list = !q ? state.tracks : state.tracks.filter(function (t) {
+          return (t.title + ' ' + t.artist + ' ' + t.genre).toLowerCase().indexOf(q) >= 0;
+        });
+        $('searchResults').innerHTML = list.length ? list.map(trackRow).join('') :
+          '<div class="empty"><strong>Nada encontrado para “' + esc(state.query) + '”</strong>Tente outro título, artista ou gênero.</div>';
+      }
+      function renderLibrary() {
+        var liked = state.tracks.filter(function (t) { return t.liked; });
+        $('likedCount').textContent = liked.length + (liked.length === 1 ? ' música' : ' músicas');
+        $('likedList').innerHTML = liked.length ? liked.map(trackRow).join('') :
+          '<div class="empty"><strong>Você ainda não curtiu nenhuma música</strong>Toque no coração ao lado de uma música e ela aparece aqui.</div>';
+        $('playlistCount').textContent = state.playlists.length + (state.playlists.length === 1 ? ' playlist' : ' playlists');
+        $('playlistGrid').innerHTML = state.playlists.length ? state.playlists.map(function (p) {
+          var n = (p.trackIds || p.tracks || []).length;
+          return '<div class="card"><div class="c-cover" style="background:' + gradFor(p.name || '') + '">' + NOTE_SVG + '</div>' +
+            '<strong>' + esc(p.name || 'Sem nome') + '</strong><span>' + n + (n === 1 ? ' música' : ' músicas') + '</span></div>';
+        }).join('') :
+          '<div class="empty" style="grid-column:1/-1"><strong>Nenhuma playlist ainda</strong>Crie a primeira no formulário abaixo.</div>';
+        $('plTracks').innerHTML = state.tracks.length ? state.tracks.map(function (t) {
+          return '<label><input type="checkbox" value="' + esc(t.id) + '" /> ' + esc(t.title) + ' — ' + esc(t.artist) + '</label>';
+        }).join('') : '<p style="color:var(--muted); padding:8px">Nenhuma música disponível.</p>';
+      }
+      function renderPlayerMeta() {
+        var t = currentTrack();
+        if (!t) return;
+        $('pTitle').textContent = t.title;
+        $('pArtist').textContent = t.artist + ' · ' + t.genre;
+        $('pCover').style.background = gradFor(t.title + t.artist);
+        $('pCover').innerHTML = NOTE_SVG;
+        $('pLike').classList.toggle('liked', !!t.liked);
+      }
+      function renderAll() { renderTracks(); renderSearch(); renderLibrary(); renderPlayerMeta(); }
+
+      /* ============ Player ============ */
+      function playTrack(id) {
+        var t = null;
+        state.tracks.forEach(function (x) { if (x.id === id) t = x; });
+        if (!t) return;
+        if (state.currentId === id) { togglePlay(); return; }
+        if (!t.src) { toast('Esta música não tem áudio disponível.', true); return; }
+        state.currentId = id;
+        audio.src = t.src;
+        audio.play().catch(function () { toast('Não foi possível tocar esta música.', true); });
+        renderAll();
+      }
+      function togglePlay() {
+        if (!state.currentId) {
+          if (state.tracks.length) playTrack(state.tracks[0].id);
+          return;
+        }
+        if (audio.paused) audio.play().catch(function () {}); else audio.pause();
+      }
+      function step(dir) {
+        if (!state.tracks.length) return;
+        var idx = -1;
+        state.tracks.forEach(function (t, i) { if (t.id === state.currentId) idx = i; });
+        var next = state.tracks[(idx + dir + state.tracks.length) % state.tracks.length];
+        state.currentId = null;
+        playTrack(next.id);
+      }
+      audio.addEventListener('play', function () { $('playIcon').style.display = 'none'; $('pauseIcon').style.display = 'block'; renderTracks(); renderSearch(); renderLibrary(); });
+      audio.addEventListener('pause', function () { $('playIcon').style.display = 'block'; $('pauseIcon').style.display = 'none'; });
+      audio.addEventListener('ended', function () { step(1); });
+      audio.addEventListener('timeupdate', function () {
+        if (audio.duration) $('seekBar').value = (audio.currentTime / audio.duration) * 100;
+        $('curTime').textContent = fmtTime(audio.currentTime);
+      });
+      audio.addEventListener('loadedmetadata', function () { $('durTime').textContent = fmtTime(audio.duration); });
+      $('seekBar').addEventListener('input', function () {
+        if (audio.duration) audio.currentTime = (Number(this.value) / 100) * audio.duration;
+      });
+      $('volBar').addEventListener('input', function () { audio.volume = Number(this.value); });
+      audio.volume = 0.85;
+      $('playBtn').addEventListener('click', togglePlay);
+      $('prevBtn').addEventListener('click', function () { step(-1); });
+      $('nextBtn').addEventListener('click', function () { step(1); });
+      $('pLike').addEventListener('click', function () { if (state.currentId) likeTrack(state.currentId); });
+
+      /* ============ Curtir ============ */
+      function likeTrack(id) {
+        var t = null;
+        state.tracks.forEach(function (x) { if (x.id === id) t = x; });
+        if (!t) return;
+        if (t.liked) { toast('Você já curtiu “' + t.title + '”.'); return; }
+        t.liked = true; t.likes++;
+        renderAll();
+        if (state.apiOnline && !t.demo) {
+          apiPost('/tracks/' + encodeURIComponent(id) + '/like').then(function (updated) {
+            if (updated && typeof updated.likes === 'number') { t.likes = updated.likes; renderAll(); }
+          }).catch(function () { toast('Curtida salva só nesta sessão (servidor não respondeu).', true); });
+        }
+      }
+
+      /* ============ Listas: cliques (play / like / gênero) ============ */
+      document.addEventListener('click', function (ev) {
+        var genreBtn = ev.target.closest('[data-genre]');
+        if (genreBtn) { state.genre = genreBtn.getAttribute('data-genre'); renderTracks(); return; }
+        var actBtn = ev.target.closest('[data-act]');
+        if (actBtn) {
+          var row = actBtn.closest('.track');
+          if (!row) return;
+          var id = row.getAttribute('data-id');
+          if (actBtn.getAttribute('data-act') === 'play') playTrack(id);
+          if (actBtn.getAttribute('data-act') === 'like') likeTrack(id);
+        }
+      });
+
+      /* ============ Navegação ============ */
+      function showView(name) {
+        document.querySelectorAll('.view').forEach(function (v) { v.classList.remove('active'); });
+        $('view-' + name).classList.add('active');
+        document.querySelectorAll('[data-nav]').forEach(function (b) {
+          b.classList.toggle('active', b.getAttribute('data-nav') === name);
+        });
+        window.scrollTo({ top: 0 });
+        if (name === 'buscar') setTimeout(function () { $('searchInput').focus(); }, 60);
+      }
+      document.querySelectorAll('[data-nav]').forEach(function (b) {
+        b.addEventListener('click', function () { showView(b.getAttribute('data-nav')); });
+      });
+      var h = new Date().getHours();
+      $('greeting').textContent = h < 6 ? 'Boa madrugada' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
+
+      /* ============ Busca ============ */
+      $('searchInput').addEventListener('input', function () { state.query = this.value; renderSearch(); });
+
+      /* ============ Enviar música ============ */
+      $('uploadForm').addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var title = $('upTitle').value.trim(), artist = $('upArtist').value.trim(), genre = $('upGenre').value;
+        var file = $('upFile').files[0];
+        var msg = $('upMsg');
+        msg.className = 'form-msg';
+        if (!title || !artist || !file) { msg.textContent = 'Preencha título, artista e escolha o arquivo de áudio.'; msg.classList.add('err'); return; }
+        var btn = $('upBtn');
+        btn.disabled = true; btn.textContent = 'Enviando…';
+        var reader = new FileReader();
+        reader.onload = function () {
+          var base64 = String(reader.result);
+          var payload = { title: title, artist: artist, genre: genre, audio: base64 };
+          function done(okText) {
+            msg.textContent = okText; msg.classList.add('ok');
+            btn.disabled = false; btn.textContent = 'Publicar música';
+            $('uploadForm').reset();
+            renderAll();
+            toast('Música publicada: “' + title + '”');
+          }
+          if (state.apiOnline) {
+            apiPost('/tracks', payload).then(function (created) {
+              if (created && (created.id != null || created._id != null)) state.tracks.push(normalizeTrack(created));
+              else return loadData();
+              done('Música publicada e salva no servidor.');
+            }).catch(function () {
+              btn.disabled = false; btn.textContent = 'Publicar música';
+              msg.textContent = 'O servidor recusou o envio. Confira se a API está no ar e tente de novo.'; msg.classList.add('err');
+            });
+          } else {
+            state.tracks.push({ id: 'local-' + Date.now(), title: title, artist: artist, genre: genre, likes: 0, liked: false, src: base64, demo: false });
+            done('Música publicada no modo demonstração (fica só nesta sessão). Conecte o servidor para salvar de verdade.');
+          }
+        };
+        reader.onerror = function () {
+          btn.disabled = false; btn.textContent = 'Publicar música';
+          msg.textContent = 'Não foi possível ler o arquivo de áudio.'; msg.classList.add('err');
+        };
+        reader.readAsDataURL(file);
+      });
+
+      /* ============ Criar playlist ============ */
+      $('playlistForm').addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var name = $('plName').value.trim();
+        var msg = $('plMsg');
+        msg.className = 'form-msg';
+        if (!name) { msg.textContent = 'Dê um nome para a playlist.'; msg.classList.add('err'); return; }
+        var ids = [];
+        $('plTracks').querySelectorAll('input[type="checkbox"]:checked').forEach(function (c) { ids.push(c.value); });
+        var payload = { name: name, trackIds: ids };
+        function done(text) {
+          msg.textContent = text; msg.classList.add('ok');
+          $('playlistForm').reset();
+          renderLibrary();
+          toast('Playlist “' + name + '” criada.');
+        }
+        if (state.apiOnline) {
+          apiPost('/playlists', payload).then(function (created) {
+            state.playlists.push(created && created.name ? created : payload);
+            done('Playlist criada e salva no servidor.');
+          }).catch(function () {
+            msg.textContent = 'O servidor recusou a criação. Tente de novo.'; msg.classList.add('err');
+          });
+        } else {
+          state.playlists.push({ id: 'local-' + Date.now(), name: name, trackIds: ids });
+          done('Playlist criada no modo demonstração (fica só nesta sessão).');
+        }
+      });
+
+      /* ============ Planos: registro de interesse ============ */
+      document.querySelectorAll('[data-plan]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var plan = b.getAttribute('data-plan');
+          var msg = $('planMsg');
+          msg.className = 'form-msg';
+          function ok(text) { msg.textContent = text; msg.classList.add('ok'); toast('Interesse registrado: ' + plan); }
+          if (plan === 'Grátis') { ok('Plano Grátis ativo: é só ouvir. Aproveite!'); showView('inicio'); return; }
+          if (state.apiOnline) {
+            apiPost('/interests', { plan: plan }).then(function () {
+              ok('Interesse no plano ' + plan + ' registrado no servidor. Obrigado!');
+            }).catch(function () {
+              ok('Interesse no plano ' + plan + ' anotado nesta sessão. (O servidor ainda não tem a rota /api/interests — ela é opcional.)');
+            });
+          } else {
+            ok('Interesse no plano ' + plan + ' anotado nesta sessão. Com o servidor no ar, ele fica salvo de verdade.');
+          }
+        });
+      });
+
+      /* ============ Servidor: copiar / baixar ============ */
+      function serverCodeText() { return $('serverCode').textContent.replace(/\u00a0/g, ' '); }
+      $('copyServer').addEventListener('click', function () {
+        var txt = serverCodeText();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).then(function () { toast('server.js copiado.'); }, function () { toast('Não foi possível copiar.', true); });
+        } else {
+          var ta = document.createElement('textarea');
+          ta.value = txt; document.body.appendChild(ta); ta.select();
+          try { document.execCommand('copy'); toast('server.js copiado.'); } catch (e) { toast('Não foi possível copiar.', true); }
+          ta.remove();
+        }
+      });
+      $('dlServer').addEventListener('click', function () {
+        var blob = new Blob([serverCodeText()], { type: 'text/javascript' });
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'server.js';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+      });
+      $('retryBtn').addEventListener('click', function () { loadData(); });
+
+      /* ============ Início ============ */
+      loadData();
+    </script>
+  </body>
+</html>
